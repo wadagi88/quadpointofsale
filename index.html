@@ -1,18 +1,31 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How you run your business: a short survey</title>
+<title>Help us understand how businesses run</title>
+<meta name="description" content="An anonymous survey about how businesses sell, keep records, get paid and grow.">
 <link rel="stylesheet" href="style.css"></head>
 <body>
-<div class="bar"><div id="prog"></div></div>
+<canvas id="confetti"></canvas>
+<div class="bar" hidden><div id="prog"></div><span id="pct">0%</span></div>
+<div id="toast" role="status"></div>
 <main>
-<header class="intro"><h1>How you run your business</h1>
-<p>We're learning how small and growing businesses sell, keep records, get paid and stay compliant. There are no right answers. Your story helps shape better tools for businesses like yours.</p>
-<p class="meta">About 12 minutes · Anonymous unless you choose to leave contact details · Answers save on this device as you go</p></header>
-<form name="jtbd-survey" method="POST" action="/.netlify/functions/submit" id="survey">
+<section id="welcome" class="welcome">
+<div class="badge">Anonymous · about 12 minutes</div>
+<h1>This survey is anonymous.<br><span class="grad">Help us understand how businesses run.</span></h1>
+<p class="big">We are building tools for businesses like yours, and nobody knows your business better than you. Share your story, your hustle and your headaches, and help shape what comes next.</p>
+<ul class="perks"><li><b>6</b> short parts</li><li><b>Saves</b> as you go</li><li><b>No</b> wrong answers</li></ul>
+<button type="button" id="start">Let's start ✨</button>
+<p class="meta">Your answers save on this device, so you can stop and come back any time.</p>
+</section>
+<form name="jtbd-survey" method="POST" action="/.netlify/functions/submit" id="survey" hidden>
 <p class="hidden"><label>Leave this empty <input name="bot-field"></label></p>
-<section class="sec"><h2>About you</h2><p class="lead">Start with your own words.</p><div class="q" data-n="1"><div class="qhead"><span class="num">1</span><span class="tag tag-do">Do</span></div>
+<div class="dots"><span class="dot" data-i="0">👋</span><span class="dot" data-i="1">☀️</span><span class="dot" data-i="2">👀</span><span class="dot" data-i="3">💭</span><span class="dot" data-i="4">❤️</span><span class="dot" data-i="5">🏁</span></div>
+<section class="sec" data-step="0" data-cheer="Lovely to meet you!" hidden>
+<div class="sechead"><div class="emo">👋</div><div class="kicker">Part 1 of 6</div><h2>About you</h2><p class="lead">We are making something for you, and we are delighted to know you.</p></div>
+<div class="q" data-n="1"><div class="qhead"><span class="num">1</span><span class="tag tag-do">Do</span></div>
 <p class="qt">Describe yourself and a typical day in your business, from opening to closing. What do you do, and where do you write things down or check something?</p>
-<textarea name="q1" rows="4" placeholder="Type your answer"></textarea></div></section><section class="sec"><h2>What you do</h2><p class="lead">Your everyday work.</p><div class="q" data-n="2"><div class="qhead"><span class="num">2</span><span class="tag tag-do">Do</span></div>
+<textarea name="q1" rows="4" placeholder="Type your answer"></textarea></div><div class="nav"><span></span><button type="button" class="next">Next</button></div></section><section class="sec" data-step="1" data-cheer="Great, that is the heart of it." hidden>
+<div class="sechead"><div class="emo">☀️</div><div class="kicker">Part 2 of 6</div><h2>Your day, your hustle</h2><p class="lead">Walk us through what you actually do. Every shop, stall and side hustle runs differently, and that is exactly what we want to learn.</p></div>
+<div class="q" data-n="2"><div class="qhead"><span class="num">2</span><span class="tag tag-do">Do</span></div>
 <p class="qt">What does your business sell?</p>
 <div class="opts">
 <label class="opt"><input type="radio" name="q2" value="Goods"><span>Goods</span></label>
@@ -102,7 +115,9 @@
 <label class="opt"><input type="radio" name="q12" value="Staff"><span>Staff</span></label>
 <label class="opt"><input type="radio" name="q12" value="External accountant"><span>External accountant</span></label>
 <label class="opt"><input type="radio" name="q12" value="Nobody yet"><span>Nobody yet</span></label>
-</div></div></section><section class="sec"><h2>What you see</h2><p class="lead">The world around your business.</p><div class="q" data-n="13"><div class="qhead"><span class="num">13</span><span class="tag tag-see">See</span></div>
+</div></div><div class="nav"><button type="button" class="ghost back">Back</button><button type="button" class="next">Next</button></div></section><section class="sec" data-step="2" data-cheer="Brilliant, you see a lot." hidden>
+<div class="sechead"><div class="emo">👀</div><div class="kicker">Part 3 of 6</div><h2>What you see around you</h2><p class="lead">Customers, channels, numbers and rules. Tell us what shows up in your world every day.</p></div>
+<div class="q" data-n="13"><div class="qhead"><span class="num">13</span><span class="tag tag-see">See</span></div>
 <p class="qt">Where do your new customers come from? Tick your top 3.</p>
 <div class="opts">
 <label class="opt"><input type="checkbox" name="q13[]" value="Walk-ins"><span>Walk-ins</span></label>
@@ -160,7 +175,9 @@
 <label class="opt"><input type="checkbox" name="q18[]" value="Sector licence"><span>Sector licence</span></label>
 </div></div><div class="q" data-n="19"><div class="qhead"><span class="num">19</span><span class="tag tag-see">See</span></div>
 <p class="qt">What tools do you see similar businesses using, and where did you hear about them?</p>
-<textarea name="q19" rows="4" placeholder="Type your answer"></textarea></div></section><section class="sec"><h2>What you think</h2><p class="lead">What you weigh up and plan.</p><div class="q" data-n="20"><div class="qhead"><span class="num">20</span><span class="tag tag-think">Think</span></div>
+<textarea name="q19" rows="4" placeholder="Type your answer"></textarea></div><div class="nav"><button type="button" class="ghost back">Back</button><button type="button" class="next">Next</button></div></section><section class="sec" data-step="3" data-cheer="Love the ambition." hidden>
+<div class="sechead"><div class="emo">💭</div><div class="kicker">Part 4 of 6</div><h2>What is on your mind</h2><p class="lead">The choices you weigh up and the plans you are making. Dream a little here.</p></div>
+<div class="q" data-n="20"><div class="qhead"><span class="num">20</span><span class="tag tag-think">Think</span></div>
 <p class="qt">Think about the last time you started using a new tool for the business. What was happening that made you look?</p>
 <textarea name="q20" rows="4" placeholder="Type your answer"></textarea></div><div class="q" data-n="21"><div class="qhead"><span class="num">21</span><span class="tag tag-think">Think</span></div>
 <p class="qt">What matters most when choosing a business system? Tick your top 3.</p>
@@ -211,7 +228,9 @@
 </div>
 <label class="sub">What would stop you?<input type="text" name="q25_detail" placeholder=""></label></div><div class="q" data-n="26"><div class="qhead"><span class="num">26</span><span class="tag tag-think">Think</span></div>
 <p class="qt">If one part of running your business happened by itself tomorrow, what would it be?</p>
-<textarea name="q26" rows="4" placeholder="Type your answer"></textarea></div></section><section class="sec"><h2>How it feels</h2><p class="lead">Your experience, in your words.</p><div class="q" data-n="27"><div class="qhead"><span class="num">27</span><span class="tag tag-feel">Feel</span></div>
+<textarea name="q26" rows="4" placeholder="Type your answer"></textarea></div><div class="nav"><button type="button" class="ghost back">Back</button><button type="button" class="next">Next</button></div></section><section class="sec" data-step="4" data-cheer="Thank you for being so honest." hidden>
+<div class="sechead"><div class="emo">❤️</div><div class="kicker">Part 5 of 6</div><h2>How it really feels</h2><p class="lead">The wins, the worries and the headaches. Be honest, there are no wrong answers.</p></div>
+<div class="q" data-n="27"><div class="qhead"><span class="num">27</span><span class="tag tag-feel">Feel</span></div>
 <p class="qt">Tell us about the last time a sale, stock count or payment went wrong. What happened, and how did it feel?</p>
 <textarea name="q27" rows="4" placeholder="Type your answer"></textarea></div><div class="q" data-n="28"><div class="qhead"><span class="num">28</span><span class="tag tag-feel">Feel</span></div>
 <p class="qt">Which part of record keeping do you dread or put off? Why?</p>
@@ -237,7 +256,9 @@
 </div>
 <input type="text" name="q31_other" placeholder="Other (please say)"></div><div class="q" data-n="32"><div class="qhead"><span class="num">32</span><span class="tag tag-feel">Feel</span></div>
 <p class="qt">What would make a business system feel like it was made for you?</p>
-<textarea name="q32" rows="4" placeholder="Type your answer"></textarea></div></section><section class="sec"><h2>One last thing</h2><p class="lead">A few quick details.</p><div class="q" data-n="33"><div class="qhead"><span class="num">33</span><span class="tag tag-think">Think</span></div>
+<textarea name="q32" rows="4" placeholder="Type your answer"></textarea></div><div class="nav"><button type="button" class="ghost back">Back</button><button type="button" class="next">Next</button></div></section><section class="sec" data-step="5" data-cheer="" hidden>
+<div class="sechead"><div class="emo">🏁</div><div class="kicker">Part 6 of 6</div><h2>Almost there</h2><p class="lead">A few quick taps and you are done. Thank you for sticking with us!</p></div>
+<div class="q" data-n="33"><div class="qhead"><span class="num">33</span><span class="tag tag-think">Think</span></div>
 <p class="qt">How long has the business been running?</p>
 <div class="opts">
 <label class="opt"><input type="radio" name="q33" value="Under 1 year"><span>Under 1 year</span></label>
@@ -293,7 +314,7 @@
 <label class="opt"><input type="radio" name="q40" value="Yes"><span>Yes</span></label>
 <label class="opt"><input type="radio" name="q40" value="No"><span>No</span></label>
 </div>
-<label class="sub">Phone or email (optional)<input type="text" name="q40_detail" placeholder=""></label></div></section>
-<div class="submit"><button type="submit" id="send">Send my answers</button><p class="meta" id="status">Thank you for your time.</p></div>
+<label class="sub">Phone or email (optional)<input type="text" name="q40_detail" placeholder=""></label></div><div class="nav"><button type="button" class="ghost back">Back</button><button type="submit" id="send">Send my answers 🎉</button></div><p class="meta" id="status"></p></section>
 </form></main>
+<script src="confetti.js"></script>
 <script src="app.js"></script></body></html>
