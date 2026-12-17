@@ -62,3 +62,25 @@ button.ghost{background:transparent;color:var(--muted);box-shadow:none;border:1.
 .pill input:focus-visible+span{box-shadow:0 0 0 4px rgba(47,111,179,.2)}
 .pill.na span{font-weight:500;color:var(--muted);font-size:.85rem}
 .why{display:none}.srow.rated .why{display:block;animation:rise .3s ease both}
+/* town */
+.townbox{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:0 auto 22px;max-width:420px;text-align:left}
+.townbox label{font-weight:700;display:block}.townbox input{margin-top:10px}
+.shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.welcome.leaving{animation:out .3s ease both}@keyframes out{to{opacity:0;transform:translateY(-16px) scale(.98)}}
+/* part headers */
+.subhead{margin:34px 0 6px;padding-left:12px;border-left:4px solid var(--accent2)}.subhead h3{margin:0;font-size:1.15rem}.subhead p{margin:.2em 0 0;color:var(--muted);font-size:.95rem}
+.sec.in-right{animation:inR .5s cubic-bezier(.2,.8,.2,1) both}.sec.in-left{animation:inL .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes inR{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}@keyframes inL{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+/* interlude between parts */
+#interlude{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(24,32,46,0);backdrop-filter:blur(0);transition:background .35s,backdrop-filter .35s}
+#interlude.show{background:rgba(24,32,46,.45);backdrop-filter:blur(6px)}
+#interlude .card{background:#fff;border-radius:24px;padding:34px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.25);transform:translateY(30px) scale(.92);opacity:0;transition:.45s cubic-bezier(.2,1.2,.3,1)}
+#interlude.show .card{transform:none;opacity:1}
+.big-emo{font-size:3.6rem;animation:pop .6s .15s both}@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+#interlude h2{margin:.3em 0 .4em;font-size:1.5rem}#interlude p{color:var(--muted);margin:0 0 18px}
+.il-dots{display:flex;justify-content:center;gap:8px;margin-bottom:22px}.il-dots span{width:40px;height:8px;border-radius:99px;background:var(--line)}
+.il-dots span.done{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+/* save indicator */
+.saved-note{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px}
+.savedot{width:8px;height:8px;border-radius:50%;background:#b9c3d3}.saved-note.ok .savedot{background:#36b37e}.saved-note.saving .savedot{background:#e0a526;animation:pulse 1s infinite}.saved-note.err .savedot{background:#c2456b}
+@keyframes pulse{50%{opacity:.3}}

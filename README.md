@@ -1,6 +1,6 @@
 # JTBD business survey
 
-Static survey site for Netlify. Each response is saved as one row in Airtable by the function in `netlify/functions/submit.js`. The Airtable key lives only in Netlify's environment variables, never in the page.
+Static survey site for Netlify. Answers save to Airtable as people go: the first save creates one row, later saves update it, and the final send marks it Complete. Each response is one row in Airtable by the function in `netlify/functions/submit.js`. The Airtable key lives only in Netlify's environment variables, never in the page.
 
 ## Set up Airtable
 1. Create a base, then a table from `airtable-columns.csv` (Add or import > CSV file). Every column comes in as text; one row per response.
