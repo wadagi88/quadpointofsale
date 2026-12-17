@@ -8,8 +8,7 @@
 <header class="intro"><h1>How you run your business</h1>
 <p>We're learning how small and growing businesses sell, keep records, get paid and stay compliant. There are no right answers. Your story helps shape better tools for businesses like yours.</p>
 <p class="meta">About 12 minutes · Anonymous unless you choose to leave contact details · Answers save on this device as you go</p></header>
-<form name="jtbd-survey" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="bot-field" id="survey">
-<input type="hidden" name="form-name" value="jtbd-survey">
+<form name="jtbd-survey" method="POST" action="/.netlify/functions/submit" id="survey">
 <p class="hidden"><label>Leave this empty <input name="bot-field"></label></p>
 <section class="sec"><h2>About you</h2><p class="lead">Start with your own words.</p><div class="q" data-n="1"><div class="qhead"><span class="num">1</span><span class="tag tag-do">Do</span></div>
 <p class="qt">Describe yourself and a typical day in your business, from opening to closing. What do you do, and where do you write things down or check something?</p>
@@ -295,6 +294,6 @@
 <label class="opt"><input type="radio" name="q40" value="No"><span>No</span></label>
 </div>
 <label class="sub">Phone or email (optional)<input type="text" name="q40_detail" placeholder=""></label></div></section>
-<div class="submit"><button type="submit">Send my answers</button><p class="meta">Thank you for your time.</p></div>
+<div class="submit"><button type="submit" id="send">Send my answers</button><p class="meta" id="status">Thank you for your time.</p></div>
 </form></main>
 <script src="app.js"></script></body></html>
