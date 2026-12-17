@@ -24,9 +24,9 @@
     busy=true;dirty=false;status('Saving…','saving');
     var payload=JSON.stringify({answers:collect(),session:session(),recordId:ls(REC)||'',part:cur+1,final:!!opts.final});
     return fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,keepalive:!!opts.keepalive})
-      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||('Error '+r.status));return j})})
       .then(function(j){if(j.recordId)ls(REC,j.recordId);status('All answers saved','ok');return j})
-      .catch(function(err){status('Saved on this device. We will keep trying.','err');if(opts.final)throw err})
+      .catch(function(err){console.error('Save failed:',err.message);status('Saved on this device. We will keep trying.','err');window.lastSaveError=err.message;if(opts.final)throw err})
       .finally(function(){busy=false;if(dirty&&!opts.final)schedule(800)})}
   function schedule(ms){clearTimeout(timer);timer=setTimeout(sync,ms||1800)}
   function save(){ls(KEY,JSON.stringify(collect()));rows();progress();if(started)schedule()}
@@ -67,7 +67,7 @@
   f.addEventListener('submit',function(ev){ev.preventDefault();
     var btn=document.getElementById('send'),st=document.getElementById('status');btn.disabled=true;btn.textContent='Sending…';
     sync({final:true}).then(function(){ls(KEY,null);ls(STEP,null);ls(REC,null);ls(SES,null);location.href='/thanks.html'})
-      .catch(function(){btn.disabled=false;btn.textContent='Try again';st.textContent='Sorry, we could not send your answers. They are saved on this device, so please try again.'})});
+      .catch(function(){btn.disabled=false;btn.textContent='Try again';st.textContent='Sorry, we could not send your answers. They are saved on this device, so please try again. ('+(window.lastSaveError||'')+')'})});
   f.addEventListener('input',save);f.addEventListener('change',save);
   if(load()){document.getElementById('start').textContent='Continue where you left off ✨'}
   rows();progress();setTimeout(function(){confetti(100)},350);

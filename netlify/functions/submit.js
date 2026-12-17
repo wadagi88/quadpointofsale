@@ -1,14 +1,23 @@
 // Saves survey answers to Airtable as people go. The first save creates a row;
 // later saves update that same row. The final send marks it "Complete".
 // Netlify environment variables: AIRTABLE_TOKEN, AIRTABLE_BASE_ID, AIRTABLE_TABLE
+// Token scopes: data.records:read, data.records:write (required);
+//               schema.bases:read, schema.bases:write (recommended: lets this function
+//               add any missing columns to the table by itself).
+// Open /.netlify/functions/submit in a browser to check the setup.
 const FIELDS = require("./fields.json");
+const META = ["Status", "Started at", "Last saved", "Submitted at", "Part reached", "Session", "IP address"];
+const ALL_COLUMNS = META.concat(Object.values(FIELDS));
 const API = "https://api.airtable.com/v0";
+let known = null; // column names that exist in the table (cached while the function is warm)
 
 exports.handler = async (event) => {
+  const env = process.env;
+  const cfg = { token: env.AIRTABLE_TOKEN, base: env.AIRTABLE_BASE_ID, table: env.AIRTABLE_TABLE };
+  if (event.httpMethod === "GET") return json(200, await check(cfg));
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
+  if (!cfg.token || !cfg.base || !cfg.table) return json(500, { error: "Airtable is not configured: set AIRTABLE_TOKEN, AIRTABLE_BASE_ID and AIRTABLE_TABLE in Netlify, then redeploy" });
   if ((event.body || "").length > 200000) return json(413, { error: "Too large" });
-  const { AIRTABLE_TOKEN, AIRTABLE_BASE_ID, AIRTABLE_TABLE } = process.env;
-  if (!AIRTABLE_TOKEN || !AIRTABLE_BASE_ID || !AIRTABLE_TABLE) return json(500, { error: "Airtable is not configured" });
 
   let body;
   try { body = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "Bad JSON" }); }
@@ -19,7 +28,7 @@ exports.handler = async (event) => {
   const final = body.final === true;
   const now = new Date().toISOString();
   const h = event.headers || {};
-  const ip = h["x-nf-client-connection-ip"] || (h["x-forwarded-for"] || "").split(",")[0].trim() || "";
+  const ip = h["x-nf-client-connection-ip"] || (h["x-forwarded-for"] || "").split(",")[0].trim();
 
   const fields = {
     "Status": final ? "Complete" : "In progress",
@@ -34,35 +43,89 @@ exports.handler = async (event) => {
     fields[column] = v == null ? "" : String(v).slice(0, 10000);
   }
 
-  const base = `${API}/${AIRTABLE_BASE_ID}/${encodeURIComponent(AIRTABLE_TABLE)}`;
-  const headers = { Authorization: `Bearer ${AIRTABLE_TOKEN}`, "Content-Type": "application/json" };
+  const tableUrl = `${API}/${cfg.base}/${encodeURIComponent(cfg.table)}`;
+  const headers = { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" };
+  await ensureColumns(cfg, headers);
 
-  // Update the row this browser started, but only if its session matches.
   const recordId = String(body.recordId || "");
   if (/^rec[A-Za-z0-9]{14}$/.test(recordId)) {
-    const got = await fetch(`${base}/${recordId}`, { headers });
+    const got = await fetch(`${tableUrl}/${recordId}`, { headers });
     if (got.ok) {
       const rec = await got.json();
       if (rec.fields && rec.fields["Session"] === session) {
-        const res = await fetch(`${base}/${recordId}`, { method: "PATCH", headers, body: JSON.stringify({ fields, typecast: true }) });
-        if (res.ok) return json(200, { ok: true, recordId });
-        console.error("Airtable update error", res.status, await res.text());
-        return json(502, { error: "Could not save" });
+        const r = await write(`${tableUrl}/${recordId}`, "PATCH", fields, headers, (f) => ({ fields: f, typecast: true }));
+        return r.ok ? json(200, { ok: true, recordId, skipped: r.skipped }) : json(502, { error: r.error });
       }
     }
   }
-
   fields["Session"] = session;
   fields["Started at"] = now;
-  const res = await fetch(base, { method: "POST", headers, body: JSON.stringify({ records: [{ fields }], typecast: true }) });
-  if (!res.ok) {
-    console.error("Airtable create error", res.status, await res.text());
-    return json(502, { error: "Could not save" });
-  }
-  const out = await res.json();
-  return json(200, { ok: true, recordId: out.records[0].id });
+  const r = await write(tableUrl, "POST", fields, headers, (f) => ({ records: [{ fields: f }], typecast: true }));
+  if (!r.ok) return json(502, { error: r.error });
+  return json(200, { ok: true, recordId: r.data.records[0].id, skipped: r.skipped });
 };
 
+// Write, and if Airtable rejects a column it doesn't have, drop that column and try again.
+async function write(url, method, fields, headers, wrap) {
+  let f = { ...fields };
+  if (known) for (const k of Object.keys(f)) if (!known.has(k)) delete f[k];
+  const skipped = Object.keys(fields).filter((k) => !(k in f));
+  for (let i = 0; i < 30; i++) {
+    const res = await fetch(url, { method, headers, body: JSON.stringify(wrap(f)) });
+    if (res.ok) return { ok: true, data: await res.json().catch(() => ({})), skipped };
+    const text = await res.text();
+    let err = {};
+    try { err = JSON.parse(text).error || {}; } catch {}
+    const m = /Unknown field name: "(.+)"/.exec(err.message || "");
+    if (res.status === 422 && m && m[1] in f) { delete f[m[1]]; skipped.push(m[1]); continue; }
+    console.error("Airtable error", res.status, text);
+    return { ok: false, error: `Airtable ${res.status}: ${err.type || ""} ${err.message || text}`.trim() };
+  }
+  return { ok: false, error: "Too many columns missing in Airtable. Re-import airtable-columns.csv.", skipped };
+}
+
+// Find the table's columns; add missing ones if the token is allowed to.
+async function ensureColumns(cfg, headers) {
+  if (known) return;
+  try {
+    const res = await fetch(`${API}/meta/bases/${cfg.base}/tables`, { headers });
+    if (!res.ok) return; // token has no schema scope: fall back to retry-and-skip
+    const { tables } = await res.json();
+    const t = tables.find((x) => x.id === cfg.table || x.name === cfg.table);
+    if (!t) return;
+    const have = new Set(t.fields.map((x) => x.name));
+    for (const name of ALL_COLUMNS) {
+      if (have.has(name)) continue;
+      const r = await fetch(`${API}/meta/bases/${cfg.base}/tables/${t.id}/fields`, {
+        method: "POST", headers, body: JSON.stringify({ name, type: "multilineText" }),
+      });
+      if (r.ok) have.add(name); else { console.error("Could not add column", name, r.status); break; }
+    }
+    known = have;
+  } catch (e) { console.error("Schema check failed", e.message); }
+}
+
+async function check(cfg) {
+  const out = { token_set: !!cfg.token, base_id_set: !!cfg.base, table_set: !!cfg.table, table: cfg.table || null };
+  if (!cfg.token || !cfg.base || !cfg.table) return { ...out, ok: false, problem: "Missing environment variables. Add them in Netlify, then redeploy." };
+  const headers = { Authorization: `Bearer ${cfg.token}` };
+  const r = await fetch(`${API}/${cfg.base}/${encodeURIComponent(cfg.table)}?maxRecords=1`, { headers });
+  if (!r.ok) {
+    const t = await r.text();
+    return { ...out, ok: false, problem: `Airtable said ${r.status}: ${t.slice(0, 300)}`,
+      hint: r.status === 404 ? "Check AIRTABLE_BASE_ID and that AIRTABLE_TABLE matches the table name exactly" :
+            r.status === 401 || r.status === 403 ? "Check the token, its scopes, and that the base is added to the token" : undefined };
+  }
+  const m = await fetch(`${API}/meta/bases/${cfg.base}/tables`, { headers });
+  if (!m.ok) return { ...out, ok: true, note: "Can read the table. Add schema.bases:read and schema.bases:write scopes so missing columns are added automatically." };
+  const { tables } = await m.json();
+  const t = tables.find((x) => x.id === cfg.table || x.name === cfg.table);
+  const have = new Set((t ? t.fields : []).map((x) => x.name));
+  const missing = ALL_COLUMNS.filter((c) => !have.has(c));
+  return { ...out, ok: true, columns_expected: ALL_COLUMNS.length, columns_missing: missing.length, missing: missing.slice(0, 20),
+    note: missing.length ? "Missing columns are added automatically on the next save if the token has schema.bases:write." : "All columns present." };
+}
+
 function json(statusCode, obj) {
-  return { statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj) };
+  return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify(obj, null, 1) };
 }
