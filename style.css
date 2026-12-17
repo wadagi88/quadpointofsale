@@ -51,3 +51,14 @@ button.ghost{background:transparent;color:var(--muted);box-shadow:none;border:1.
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* rating rows */
+.scalekey{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin:0 0 6px}
+.srow{padding:12px 0;border-top:1px solid var(--line)}.srow:first-of-type{border-top:0}
+.slabel{font-weight:600;font-size:.95rem;margin-bottom:8px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{position:relative;cursor:pointer}.pill input{position:absolute;opacity:0;pointer-events:none}
+.pill span{display:grid;place-items:center;min-width:42px;height:42px;padding:0 10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:700;transition:.15s}
+.pill input:checked+span{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;transform:translateY(-1px)}
+.pill input:focus-visible+span{box-shadow:0 0 0 4px rgba(47,111,179,.2)}
+.pill.na span{font-weight:500;color:var(--muted);font-size:.85rem}
+.why{display:none}.srow.rated .why{display:block;animation:rise .3s ease both}

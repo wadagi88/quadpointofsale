@@ -7,7 +7,8 @@
     if(el.type==='checkbox'){if(el.checked)(d[n]=d[n]||[]).push(el.value)}
     else if(el.type==='radio'){if(el.checked)d[n]=el.value}
     else if(el.value)d[n]=el.value});return d}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(collect()))}catch(e){}progress()}
+  function rows(){[].forEach.call(document.querySelectorAll('.srow'),function(r){var c=r.querySelector('.pill input:checked');r.classList.toggle('rated',!!c&&c.value!=='N/A')})}
+  function save(){rows();try{localStorage.setItem(KEY,JSON.stringify(collect()))}catch(e){}progress()}
   function load(){var d;try{d=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){d={}}
     [].forEach.call(f.elements,function(el){if(!el.name)return;var v=d[base(el.name)];if(v==null)return;
       if(el.type==='checkbox')el.checked=[].concat(v).indexOf(el.value)>-1;
@@ -36,5 +37,5 @@
       .catch(function(){btn.disabled=false;btn.textContent='Try again';st.textContent='Sorry, your answers could not be sent. They are saved on this device, so please try again.'})});
   f.addEventListener('input',save);f.addEventListener('change',save);
   if(load()){document.getElementById('start').textContent='Continue where you left off ✨'}
-  progress();setTimeout(function(){confetti(100)},350);
+  rows();progress();setTimeout(function(){confetti(100)},350);
 })();
