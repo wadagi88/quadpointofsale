@@ -36,5 +36,5 @@
       .catch(function(){btn.disabled=false;btn.textContent='Try again';st.textContent='Sorry, your answers could not be sent. They are saved on this device, so please try again.'})});
   f.addEventListener('input',save);f.addEventListener('change',save);
   if(load()){document.getElementById('start').textContent='Continue where you left off ✨'}
-  if(location.hash==="#go")begin(+(localStorage.getItem(STEP)||0));progress();setTimeout(function(){confetti(100)},350);
+  progress();setTimeout(function(){confetti(100)},350);
 })();
