@@ -13,7 +13,7 @@ let known = null; // column names that exist in the table (cached while the func
 
 exports.handler = async (event) => {
   const env = process.env;
-  const cfg = { token: env.AIRTABLE_TOKEN, base: env.AIRTABLE_BASE_ID, table: env.AIRTABLE_TABLE };
+  const cfg = clean(env);
   if (event.httpMethod === "GET") return json(200, await check(cfg));
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
   if (!cfg.token || !cfg.base || !cfg.table) return json(500, { error: "Airtable is not configured: set AIRTABLE_TOKEN, AIRTABLE_BASE_ID and AIRTABLE_TABLE in Netlify, then redeploy" });
@@ -105,8 +105,25 @@ async function ensureColumns(cfg, headers) {
   } catch (e) { console.error("Schema check failed", e.message); }
 }
 
+// Trim stray spaces, and accept a pasted Airtable link in place of the IDs.
+function clean(env) {
+  const t = (env.AIRTABLE_TOKEN || "").trim();
+  let b = (env.AIRTABLE_BASE_ID || "").trim();
+  let tb = (env.AIRTABLE_TABLE || "").trim();
+  const ba = /(app[A-Za-z0-9]{14})/.exec(b); if (ba) b = ba[1];
+  const tt = /(tbl[A-Za-z0-9]{14})/.exec(tb) || (!tb && /(tbl[A-Za-z0-9]{14})/.exec(env.AIRTABLE_BASE_ID || ""));
+  if (tt) tb = tt[1];
+  return { token: t, base: b, table: tb };
+}
+
 async function check(cfg) {
-  const out = { token_set: !!cfg.token, base_id_set: !!cfg.base, table_set: !!cfg.table, table: cfg.table || null };
+  const out = { token_set: !!cfg.token, token_looks_right: /^pat[A-Za-z0-9.]{20,}$/.test(cfg.token),
+    base_id_set: !!cfg.base, base_id_looks_right: /^app[A-Za-z0-9]{14}$/.test(cfg.base),
+    base_id_starts: cfg.base ? cfg.base.slice(0, 6) + "…" : null, table_set: !!cfg.table, table: cfg.table || null };
+  try {
+    const lb = await fetch(`${API}/meta/bases`, { headers: { Authorization: `Bearer ${cfg.token}` } });
+    if (lb.ok) out.bases_this_token_can_see = (await lb.json()).bases.map((x) => `${x.name} (${x.id})`);
+  } catch {}
   if (!cfg.token || !cfg.base || !cfg.table) return { ...out, ok: false, problem: "Missing environment variables. Add them in Netlify, then redeploy." };
   const headers = { Authorization: `Bearer ${cfg.token}` };
   const r = await fetch(`${API}/${cfg.base}/${encodeURIComponent(cfg.table)}?maxRecords=1`, { headers });
