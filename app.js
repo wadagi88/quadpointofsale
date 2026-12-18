@@ -1,5 +1,5 @@
 (function(){
-  var f=document.getElementById('survey'),KEY='jtbd-survey-v2',STEP='jtbd-step',REC='jtbd-rec',SES='jtbd-session',
+  var f=document.getElementById('survey'),KEY='jtbd-survey-v3',STEP='jtbd-step',REC='jtbd-rec',SES='jtbd-session',
       qs=[].slice.call(document.querySelectorAll('.q')),secs=[].slice.call(document.querySelectorAll('.sec')),
       dots=[].slice.call(document.querySelectorAll('.dot')),welcome=document.getElementById('welcome'),
       area=document.getElementById('qs'),bar=document.querySelector('.bar'),il=document.getElementById('interlude'),cur=0,started=false;
@@ -17,17 +17,21 @@
   function rows(){[].forEach.call(document.querySelectorAll('.srow'),function(r){var c=r.querySelector('.pill input:checked');r.classList.toggle('rated',!!c&&c.value!=='N/A')})}
 
   // ---- saving to the server as people go ----
-  var timer=null,busy=false,dirty=false;
+  var timer=null,chain=Promise.resolve(),pending=0;
   function status(t,cls){[].forEach.call(document.querySelectorAll('.saved-note'),function(n){n.className='meta saved-note '+(cls||'');n.querySelector('.savetxt').textContent=t})}
-  function sync(opts){opts=opts||{};clearTimeout(timer);
-    if(busy&&!opts.final){dirty=true;return Promise.resolve()}
-    busy=true;dirty=false;status('Saving…','saving');
+  function send(opts){status('Saving…','saving');
     var payload=JSON.stringify({answers:collect(),session:session(),recordId:ls(REC)||'',part:cur+1,final:!!opts.final});
     return fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,keepalive:!!opts.keepalive})
       .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||('Error '+r.status));return j})})
-      .then(function(j){if(j.recordId)ls(REC,j.recordId);status('All answers saved','ok');return j})
-      .catch(function(err){console.error('Save failed:',err.message);status('Saved on this device. We will keep trying.','err');window.lastSaveError=err.message;if(opts.final)throw err})
-      .finally(function(){busy=false;if(dirty&&!opts.final)schedule(800)})}
+      .then(function(j){if(j.recordId)ls(REC,j.recordId);status('All answers saved','ok');return j})}
+  // Saves run one after another, never at the same time, so each person keeps a single row.
+  function sync(opts){opts=opts||{};clearTimeout(timer);
+    if(!opts.final&&pending>1)return chain;            // a save is already queued; it will send the latest answers
+    pending++;
+    var p=chain.then(function(){return send(opts)});
+    chain=p.catch(function(err){console.error('Save failed:',err.message);window.lastSaveError=err.message;status('Saved on this device. We will keep trying.','err')})
+      .then(function(){pending--});
+    return opts.final?p:chain}
   function schedule(ms){clearTimeout(timer);timer=setTimeout(sync,ms||1800)}
   function save(){ls(KEY,JSON.stringify(collect()));rows();progress();if(started)schedule()}
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&started)sync({keepalive:true})});
@@ -69,6 +73,7 @@
     sync({final:true}).then(function(){ls(KEY,null);ls(STEP,null);ls(REC,null);ls(SES,null);location.href='/thanks.html'})
       .catch(function(){btn.disabled=false;btn.textContent='Try again';st.textContent='Sorry, we could not send your answers. They are saved on this device, so please try again. ('+(window.lastSaveError||'')+')'})});
   f.addEventListener('input',save);f.addEventListener('change',save);
+  ls('jtbd-survey-v2',null);
   if(load()){document.getElementById('start').textContent='Continue where you left off ✨'}
   rows();progress();setTimeout(function(){confetti(100)},350);
 })();

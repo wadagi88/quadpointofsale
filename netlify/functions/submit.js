@@ -47,16 +47,28 @@ exports.handler = async (event) => {
   const headers = { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" };
   await ensureColumns(cfg, headers);
 
+  // A readable label for the primary "Name" column, if the table has one.
+  const town = String(answers.town || "").trim();
+  fields["Name"] = (town ? town + " · " : "") + session.slice(0, 8);
+
+  // One row per person: find this person's row by the id we gave them, or by their session.
+  let rowId = null;
   const recordId = String(body.recordId || "");
   if (/^rec[A-Za-z0-9]{14}$/.test(recordId)) {
     const got = await fetch(`${tableUrl}/${recordId}`, { headers });
     if (got.ok) {
       const rec = await got.json();
-      if (rec.fields && rec.fields["Session"] === session) {
-        const r = await write(`${tableUrl}/${recordId}`, "PATCH", fields, headers, (f) => ({ fields: f, typecast: true }));
-        return r.ok ? json(200, { ok: true, recordId, skipped: r.skipped }) : json(502, { error: r.error });
-      }
+      if (rec.fields && String(rec.fields["Session"] || "").trim() === session) rowId = recordId;
     }
+  }
+  if (!rowId) {
+    const formula = encodeURIComponent(`TRIM({Session})='${session}'`);
+    const found = await fetch(`${tableUrl}?maxRecords=1&filterByFormula=${formula}`, { headers });
+    if (found.ok) { const j = await found.json(); if (j.records && j.records[0]) rowId = j.records[0].id; }
+  }
+  if (rowId) {
+    const r = await write(`${tableUrl}/${rowId}`, "PATCH", fields, headers, (f) => ({ fields: f, typecast: true }));
+    return r.ok ? json(200, { ok: true, recordId: rowId, skipped: r.skipped }) : json(502, { error: r.error });
   }
   fields["Session"] = session;
   fields["Started at"] = now;
@@ -69,7 +81,7 @@ exports.handler = async (event) => {
 async function write(url, method, fields, headers, wrap) {
   let f = { ...fields };
   if (known) for (const k of Object.keys(f)) if (!known.has(k)) delete f[k];
-  const skipped = Object.keys(fields).filter((k) => !(k in f));
+  const skipped = Object.keys(fields).filter((k) => !(k in f) && k !== "Name");
   for (let i = 0; i < 30; i++) {
     const res = await fetch(url, { method, headers, body: JSON.stringify(wrap(f)) });
     if (res.ok) return { ok: true, data: await res.json().catch(() => ({})), skipped };
@@ -77,7 +89,7 @@ async function write(url, method, fields, headers, wrap) {
     let err = {};
     try { err = JSON.parse(text).error || {}; } catch {}
     const m = /Unknown field name: "(.+)"/.exec(err.message || "");
-    if (res.status === 422 && m && m[1] in f) { delete f[m[1]]; skipped.push(m[1]); continue; }
+    if (res.status === 422 && m && m[1] in f) { delete f[m[1]]; if (m[1] !== "Name") skipped.push(m[1]); continue; }
     console.error("Airtable error", res.status, text);
     return { ok: false, error: `Airtable ${res.status}: ${err.type || ""} ${err.message || text}`.trim() };
   }
