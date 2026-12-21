@@ -145,6 +145,19 @@ async function check(cfg) {
       hint: r.status === 404 ? "Check AIRTABLE_BASE_ID and that AIRTABLE_TABLE matches the table name exactly" :
             r.status === 401 || r.status === 403 ? "Check the token, its scopes, and that the base is added to the token" : undefined };
   }
+  // Count rows per session so duplicates are easy to spot (no answers are shown).
+  try {
+    const seen = {}; let offset = "", rows = 0;
+    do {
+      const q = `${API}/${cfg.base}/${encodeURIComponent(cfg.table)}?pageSize=100&fields%5B%5D=Session&fields%5B%5D=Status&fields%5B%5D=Last%20saved${offset ? "&offset=" + offset : ""}`;
+      const pr = await fetch(q, { headers }); if (!pr.ok) break;
+      const pj = await pr.json(); offset = pj.offset || "";
+      for (const r of pj.records) { rows++; const k = String(r.fields.Session || "").trim(); if (k) (seen[k] = seen[k] || []).push(r.fields.Status || "?"); }
+    } while (offset);
+    const dup = Object.entries(seen).filter(([, v]) => v.length > 1);
+    out.rows = rows; out.sessions = Object.keys(seen).length;
+    out.duplicate_sessions = dup.map(([k, v]) => `${k.slice(0, 8)}… x${v.length}`);
+  } catch {}
   const m = await fetch(`${API}/meta/bases/${cfg.base}/tables`, { headers });
   if (!m.ok) return { ...out, ok: true, note: "Can read the table. Add schema.bases:read and schema.bases:write scopes so missing columns are added automatically." };
   const { tables } = await m.json();
