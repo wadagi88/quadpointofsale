@@ -60,15 +60,30 @@
   function begin(step){started=true;welcome.classList.add('leaving');
     setTimeout(function(){welcome.hidden=true;area.hidden=false;bar.hidden=false;go(step||0,1)},300)}
 
+
+  // Every question must be answered unless it is marked optional. Text boxes for "other", "detail" and "why" stay optional.
+  function unanswered(sec){var bad=[];
+    [].forEach.call(sec.querySelectorAll('.q:not(.optional)'),function(q){var ok;
+      var rowsEls=q.querySelectorAll('.srow');
+      if(rowsEls.length){ok=true;[].forEach.call(rowsEls,function(r){var c=!!r.querySelector('.pill input:checked');r.classList.toggle('missing',!c);if(!c)ok=false})}
+      else if(q.querySelector('textarea')){ok=!!q.querySelector('textarea').value.trim()}
+      else ok=!!q.querySelector('.opts input:checked');
+      q.classList.toggle('missing',!ok);if(!ok)bad.push(q)});
+    return bad}
+  function checkPart(sec){var bad=unanswered(sec);if(!bad.length)return true;
+    bad[0].scrollIntoView({behavior:'smooth',block:'center'});
+    toast(bad.length===1?'One question still needs an answer 🙏':bad.length+' questions still need an answer 🙏');return false}
+  f.addEventListener('change',function(ev){var q=ev.target.closest&&ev.target.closest('.q.missing');if(q)unanswered(q.closest('.sec'))});
+  f.addEventListener('input',function(ev){var q=ev.target.closest&&ev.target.closest('.q.missing');if(q)unanswered(q.closest('.sec'))});
   var town=document.getElementById('town');
   document.getElementById('start').addEventListener('click',function(){
     if(!town.value.trim()){town.focus();town.parentNode.classList.remove('shake');void town.offsetWidth;town.parentNode.classList.add('shake');toast('Tell us your town to begin 📍');return}
     confetti(120);begin(+(ls(STEP)||0));save();sync()});
   secs.forEach(function(s,i){var n=s.querySelector('.next'),b=s.querySelector('.back');
-    if(n)n.addEventListener('click',function(){sync();interlude(i,i+1)});
+    if(n)n.addEventListener('click',function(){if(!checkPart(s))return;sync();interlude(i,i+1)});
     if(b)b.addEventListener('click',function(){go(cur-1,-1)})});
   dots.forEach(function(d,k){d.addEventListener('click',function(){if(k<cur)go(k,-1)})});
-  f.addEventListener('submit',function(ev){ev.preventDefault();
+  f.addEventListener('submit',function(ev){ev.preventDefault();if(!checkPart(secs[cur]))return;
     var btn=document.getElementById('send'),st=document.getElementById('status');btn.disabled=true;btn.textContent='Sending…';
     sync({final:true}).then(function(){ls(KEY,null);ls(STEP,null);ls(REC,null);ls(SES,null);location.href='/thanks.html'})
       .catch(function(){btn.disabled=false;btn.textContent='Try again';st.textContent='Sorry, we could not send your answers. They are saved on this device, so please try again. ('+(window.lastSaveError||'')+')'})});

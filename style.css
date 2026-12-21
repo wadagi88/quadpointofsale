@@ -84,3 +84,8 @@ button.ghost{background:transparent;color:var(--muted);box-shadow:none;border:1.
 .saved-note{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px}
 .savedot{width:8px;height:8px;border-radius:50%;background:#b9c3d3}.saved-note.ok .savedot{background:#36b37e}.saved-note.saving .savedot{background:#e0a526;animation:pulse 1s infinite}.saved-note.err .savedot{background:#c2456b}
 @keyframes pulse{50%{opacity:.3}}
+/* required answers */
+.optbadge{font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.q.missing{border-color:#e58aa5;box-shadow:0 0 0 4px rgba(194,69,107,.12)}
+.q.missing .qt::after{content:"Please answer this one";display:block;font-size:.85rem;font-weight:600;color:var(--feel);margin-top:4px}
+.srow.missing .slabel{color:var(--feel)}
